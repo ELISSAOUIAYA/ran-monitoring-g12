@@ -4,3 +4,4 @@ secret*.yaml
 *.tfstate 
 *.tfstate.* 
 *.tfvars
+terraform/ran-lab-config
