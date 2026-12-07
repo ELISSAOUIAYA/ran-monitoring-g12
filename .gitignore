@@ -1,0 +1,6 @@
+*.token
+secret*.yaml
+.terraform/ 
+*.tfstate 
+*.tfstate.* 
+*.tfvars

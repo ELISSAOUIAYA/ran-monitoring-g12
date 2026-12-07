@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ran-alerts
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  groups:
+  - name: ran.rules
+    rules:
+    - alert: RANHighLatency
+      expr: ran_latency_ms > 30
+      for: 30s
+      labels:
+        severity: warning
+        namespace: monitoring
+      annotations:
+        summary: "Latence elevee sur le RAN"
+    - alert: RANPodDown
+      expr: absent(up{job="ran-simulator"} == 1)
+      for: 30s
+      labels:
+        severity: critical
+        namespace: monitoring
+      annotations:
+        summary: "Pod RAN indisponible"

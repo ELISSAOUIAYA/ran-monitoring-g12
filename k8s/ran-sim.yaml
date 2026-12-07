@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ran-simulator
+  namespace: ran
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ran-simulator
+  template:
+    metadata:
+      labels:
+        app: ran-simulator
+    spec:
+      containers:
+      - name: ran-simulator
+        image: ran-sim:1.0
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+          name: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ran-simulator
+  namespace: ran
+  labels:
+    app: ran-simulator
+spec:
+  selector:
+    app: ran-simulator
+  ports:
+  - name: metrics
+    port: 8000
+    targetPort: 8000
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ran-simulator
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  namespaceSelector:
+    matchNames:
+    - ran
+  selector:
+    matchLabels:
+      app: ran-simulator
+  endpoints:
+  - port: metrics
+    interval: 5s

@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: telegram-config
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  route:
+    receiver: telegram
+    matchers:
+    - name: severity
+      matchType: =~
+      value: 'warning|critical'
+    groupBy: ['alertname']
+    groupWait: 10s
+    repeatInterval: 1h
+  receivers:
+  - name: telegram
+    telegramConfigs:
+    - botToken:
+        name: telegram-token
+        key: token
+      chatID: 5510688539
+      sendResolved: true
+      parseMode: HTML
+      message: |
+        <b>{{ .Status | toUpper }}</b> {{ .CommonLabels.alertname }}
+        {{ range .Alerts }}{{ .Annotations.summary }}
+        {{ end }}
