@@ -1,55 +1,156 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ran-simulator
+  name: o-ru-cell-1
   namespace: ran
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: ran-simulator
+    matchLabels: {app: ran-sim, component: o-ru, cell: cell-1}
   template:
     metadata:
-      labels:
-        app: ran-simulator
+      labels: {app: ran-sim, component: o-ru, cell: cell-1}
     spec:
       containers:
-      - name: ran-simulator
-        image: ran-sim:1.0
+      - name: sim
+        image: ran-sim:2.0
         imagePullPolicy: IfNotPresent
+        env:
+        - {name: COMPONENT, value: o-ru}
+        - {name: CELL, value: cell-1}
         ports:
-        - containerPort: 8000
-          name: metrics
+        - {containerPort: 8000, name: metrics}
 ---
-apiVersion: v1
-kind: Service
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: ran-simulator
+  name: o-du-cell-1
   namespace: ran
-  labels:
-    app: ran-simulator
 spec:
+  replicas: 1
   selector:
-    app: ran-simulator
-  ports:
-  - name: metrics
-    port: 8000
-    targetPort: 8000
+    matchLabels: {app: ran-sim, component: o-du, cell: cell-1}
+  template:
+    metadata:
+      labels: {app: ran-sim, component: o-du, cell: cell-1}
+    spec:
+      containers:
+      - name: sim
+        image: ran-sim:2.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: COMPONENT, value: o-du}
+        - {name: CELL, value: cell-1}
+        ports:
+        - {containerPort: 8000, name: metrics}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: o-cu-cell-1
+  namespace: ran
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ran-sim, component: o-cu, cell: cell-1}
+  template:
+    metadata:
+      labels: {app: ran-sim, component: o-cu, cell: cell-1}
+    spec:
+      containers:
+      - name: sim
+        image: ran-sim:2.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: COMPONENT, value: o-cu}
+        - {name: CELL, value: cell-1}
+        ports:
+        - {containerPort: 8000, name: metrics}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: o-ru-cell-2
+  namespace: ran
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ran-sim, component: o-ru, cell: cell-2}
+  template:
+    metadata:
+      labels: {app: ran-sim, component: o-ru, cell: cell-2}
+    spec:
+      containers:
+      - name: sim
+        image: ran-sim:2.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: COMPONENT, value: o-ru}
+        - {name: CELL, value: cell-2}
+        ports:
+        - {containerPort: 8000, name: metrics}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: o-du-cell-2
+  namespace: ran
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ran-sim, component: o-du, cell: cell-2}
+  template:
+    metadata:
+      labels: {app: ran-sim, component: o-du, cell: cell-2}
+    spec:
+      containers:
+      - name: sim
+        image: ran-sim:2.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: COMPONENT, value: o-du}
+        - {name: CELL, value: cell-2}
+        ports:
+        - {containerPort: 8000, name: metrics}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: o-cu-cell-2
+  namespace: ran
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ran-sim, component: o-cu, cell: cell-2}
+  template:
+    metadata:
+      labels: {app: ran-sim, component: o-cu, cell: cell-2}
+    spec:
+      containers:
+      - name: sim
+        image: ran-sim:2.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: COMPONENT, value: o-cu}
+        - {name: CELL, value: cell-2}
+        ports:
+        - {containerPort: 8000, name: metrics}
 ---
 apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+kind: PodMonitor
 metadata:
-  name: ran-simulator
+  name: ran-pods
   namespace: monitoring
   labels:
     release: kps
 spec:
   namespaceSelector:
-    matchNames:
-    - ran
+    matchNames: [ran]
   selector:
     matchLabels:
-      app: ran-simulator
-  endpoints:
+      app: ran-sim
+  jobLabel: app
+  podTargetLabels: [component, cell]
+  podMetricsEndpoints:
   - port: metrics
     interval: 5s
