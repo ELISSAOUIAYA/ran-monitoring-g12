@@ -32,7 +32,7 @@ provider "helm" {
   }
 }
 
-# 2. Construction de l'image Docker ran-sim:1.0 et chargement dans kind
+# 2. Construction de l'image Docker ran-sim:2.0 et chargement dans kind
 resource "null_resource" "build_and_load_simulator" {
   depends_on = [kind_cluster.ran_lab]
 
@@ -41,7 +41,7 @@ resource "null_resource" "build_and_load_simulator" {
   }
 
   provisioner "local-exec" {
-    command = "docker build -t ran-sim:1.0 ../simulator && kind load docker-image ran-sim:1.0 --name ${var.cluster_name}"
+    command = "docker build -t ran-sim:2.0 ../simulator && kind load docker-image ran-sim:2.0 --name ${var.cluster_name}"
   }
 }
 
@@ -84,78 +84,17 @@ resource "kubernetes_secret" "telegram_token" {
   type = "Opaque"
 }
 
-# 6. Déploiement du simulateur Open RAN (Deployment + Service)
-resource "kubernetes_deployment" "ran_simulator" {
-  depends_on = [null_resource.build_and_load_simulator]
-
-  metadata {
-    name      = "ran-simulator"
-    namespace = kubernetes_namespace.ran.metadata[0].name
-  }
-
-  spec {
-    replicas = 1
-
-    selector {
-      match_labels = {
-        app = "ran-simulator"
-      }
-    }
-
-    template {
-      metadata {
-        labels = {
-          app = "ran-simulator"
-        }
-      }
-
-      spec {
-        container {
-          name              = "ran-simulator"
-          image             = "ran-sim:1.0"
-          image_pull_policy = "IfNotPresent"
-
-          port {
-            container_port = 8000
-            name           = "metrics"
-          }
-        }
-      }
-    }
-  }
-}
-
-resource "kubernetes_service" "ran_simulator" {
-  metadata {
-    name      = "ran-simulator"
-    namespace = kubernetes_namespace.ran.metadata[0].name
-    labels = {
-      app = "ran-simulator"
-    }
-  }
-
-  spec {
-    selector = {
-      app = "ran-simulator"
-    }
-
-    port {
-      name        = "metrics"
-      port        = 8000
-      target_port = 8000
-    }
-  }
-}
-
-# 7. Ressources CRD Prometheus Operator (ServiceMonitor, PrometheusRule, AlertmanagerConfig)
+# 6. Simulateur O-RAN (6 pods : O-RU/O-DU/O-CU x 2 cellules) + PodMonitor,
+#    puis PrometheusRule et AlertmanagerConfig (CRDs du Prometheus Operator)
 resource "null_resource" "apply_monitoring_manifests" {
   depends_on = [
     helm_release.kps,
     kubernetes_secret.telegram_token,
-    kubernetes_service.ran_simulator
+    kubernetes_namespace.ran,
+    null_resource.build_and_load_simulator
   ]
 
   provisioner "local-exec" {
-    command = "kubectl apply -f ../monitoring/ran-alerts.yaml && kubectl apply -f ../monitoring/telegram-config.yaml"
+    command = "kubectl apply -f ../k8s/ran-sim.yaml && kubectl apply -f ../monitoring/ran-alerts.yaml && kubectl apply -f ../monitoring/telegram-config.yaml"
   }
 }
