@@ -10,18 +10,32 @@ spec:
   - name: ran.rules
     rules:
     - alert: RANHighLatency
-      expr: ran_latency_ms > 30
+      expr: ran_du_latency_ms > 30
       for: 30s
-      labels:
-        severity: warning
-        namespace: monitoring
+      labels: {severity: warning, namespace: monitoring}
       annotations:
-        summary: "Latence elevee sur le RAN"
-    - alert: RANPodDown
-      expr: absent(up{job="ran-simulator"} == 1)
+        summary: "Latence elevee sur {{ $labels.cell }} (O-DU)"
+    - alert: RANHighBLER
+      expr: ran_du_bler_percent > 8
       for: 30s
-      labels:
-        severity: critical
-        namespace: monitoring
+      labels: {severity: warning, namespace: monitoring}
       annotations:
-        summary: "Pod RAN indisponible"
+        summary: "BLER eleve sur {{ $labels.cell }}"
+    - alert: RANAttachFailures
+      expr: rate(ran_cu_attach_failures_total[1m]) > 0.05
+      for: 30s
+      labels: {severity: warning, namespace: monitoring}
+      annotations:
+        summary: "Echecs d'attachement sur {{ $labels.cell }} (O-CU)"
+    - alert: RANComponentDown
+      expr: up{job="ran-sim"} == 0
+      for: 30s
+      labels: {severity: critical, namespace: monitoring}
+      annotations:
+        summary: "{{ $labels.component }} indisponible sur {{ $labels.cell }}"
+    - alert: RANCellDown
+      expr: count by (cell) (up{job="ran-sim"} == 1) < 3
+      for: 30s
+      labels: {severity: critical, namespace: monitoring}
+      annotations:
+        summary: "Cellule {{ $labels.cell }} degradee (moins de 3 composants actifs)"
