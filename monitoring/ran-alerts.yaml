@@ -28,11 +28,11 @@ spec:
       annotations:
         summary: "Echecs d'attachement sur {{ $labels.cell }} (O-CU)"
     - alert: RANComponentDown
-      expr: up{job="ran-sim"} == 0
+      expr: kube_deployment_status_replicas_available{namespace="ran"} == 0
       for: 30s
       labels: {severity: critical, namespace: monitoring}
       annotations:
-        summary: "{{ $labels.component }} indisponible sur {{ $labels.cell }}"
+        summary: "Composant {{ $labels.deployment }} indisponible"
     - alert: RANCellDown
       expr: count by (cell) (up{job="ran-sim"} == 1) < 3
       for: 30s

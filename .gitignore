@@ -1,8 +1,8 @@
 *.token
 secret*.yaml
-.terraform/ 
-*.tfstate 
-*.tfstate.* 
+*.tfstate
+*.tfstate.*
 *.tfvars
-terraform/ran-lab-config
-terraform/ran-lab-config 
+.terraform/
+ran-lab-config
+pwd.*
